@@ -1,0 +1,263 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+
+import '../../../controllers/locaion_controller.dart';
+import '../ride_confirmed_screen.dart';
+
+class FindingYourDriverScreen extends StatefulWidget {
+  const FindingYourDriverScreen({super.key});
+
+  @override
+  State<FindingYourDriverScreen> createState() =>
+      _FindingYourDriverScreenState();
+}
+
+class _FindingYourDriverScreenState extends State<FindingYourDriverScreen> {
+  final LocationController locationController = Get.find<LocationController>();
+
+  static const CameraPosition _initialPosition = CameraPosition(
+    target: LatLng(23.8103, 90.4125), // Default to Dhaka, Bangladesh
+    zoom: 14.0,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(const Duration(seconds: 3), () {
+      // Navigate to next screen after 3 seconds
+      Get.to(() => RideConfirmedScreen()); // Replace with your screen
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Stack(
+        children: [
+          GoogleMap(
+            onMapCreated: (GoogleMapController controller) {
+              locationController.setMapController(controller);
+              if (locationController.currentLocation.value != null) {
+                controller.animateCamera(
+                  CameraUpdate.newLatLngZoom(
+                    locationController.currentLocation.value!,
+                    14.0,
+                  ),
+                );
+              }
+            },
+            initialCameraPosition: _initialPosition,
+            markers: locationController.markers,
+            polylines: locationController.polylines,
+            myLocationEnabled: true,
+            myLocationButtonEnabled: false,
+            onTap: (LatLng position) {
+              locationController.setDestinationLocation(position);
+            },
+          ),
+          // CONFIRM YOUR LOCATION BOTTOM SHEET
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            child: Container(
+              padding: EdgeInsets.only(
+                top: 10,
+                left: 20,
+                right: 20,
+                bottom: MediaQuery.of(context).padding.bottom + 10,
+              ),
+              decoration: BoxDecoration(
+                color: const Color(0xFF2E2E38), // Dark grey from the image
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(20),
+                  topRight: Radius.circular(20),
+                ),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    height: 5,
+                    width: 50,
+                    decoration: BoxDecoration(
+                      color: Colors.grey[700],
+                      borderRadius: BorderRadius.circular(2.5),
+                    ),
+                  ),
+                  SizedBox(height: 15),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      GestureDetector(
+                        onTap: () => Get.back(), // Go back to previous screen
+                        child: Icon(Icons.arrow_back, color: Colors.white),
+                      ),
+                      Text(
+                        'Finding your driver...',
+                        style: TextStyle(
+                          color: Colors.red,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      SizedBox(width: 24), // For alignment
+                    ],
+                  ),
+                  SizedBox(height: 20),
+                  Container(
+                    margin: EdgeInsets.symmetric(horizontal: 0),
+                    padding: EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF3B3B42), // Card background color
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Column(
+                      children: [
+                        // From: Current Location
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Column(
+                              children: [
+                                Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    color: Colors.red,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                Container(
+                                  width: 2,
+                                  height: 25, // Height for the connecting line
+                                  color: Colors.red,
+                                ),
+                              ],
+                            ),
+                            SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'From:',
+                                    style: TextStyle(
+                                      color: Colors.grey,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                  Obx(
+                                    () => Text(
+                                      locationController
+                                              .pickupAddress
+                                              .value
+                                              .isEmpty
+                                          ? 'Current Location'
+                                          : locationController
+                                                .pickupAddress
+                                                .value,
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 15,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 5), // Space between From and To
+                        // To: Destination Location (Changeable/Editable)
+                        GestureDetector(
+                          onTap: () {
+                            //  Get.to(() => DestinationSearchScreen());
+                          },
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Column(
+                                children: [
+                                  Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      color: Colors.red,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'To:',
+                                      style: TextStyle(
+                                        color: Colors.grey,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                    Obx(
+                                      () => Text(
+                                        locationController
+                                                .destinationAddress
+                                                .value
+                                                .isEmpty
+                                            ? 'Select Destination' // Default text
+                                            : locationController
+                                                  .destinationAddress
+                                                  .value,
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 15,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Obx(() {
+                                // Only show distance if destination is set and distance is calculated
+                                if (locationController
+                                            .destinationLocation
+                                            .value !=
+                                        null &&
+                                    locationController.distance.value > 0) {
+                                  final distanceInMiles =
+                                      locationController.distance.value *
+                                      0.621371;
+                                  return Text(
+                                    '${distanceInMiles.toStringAsFixed(1)} mi',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 15,
+                                    ),
+                                  );
+                                }
+                                return SizedBox.shrink(); // Hide if no destination or distance is zero
+                              }),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: 20),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
